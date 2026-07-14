@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Settings — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING SETTINGS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up"><div><h1>Settings</h1><p class="sub">Preferences are stored locally in your browser.</p></div></div>
+  <div class="grid grid-2 fade-up d1">
+    <div class="card">
+      <div class="card-head"><h3>Appearance</h3></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0">
+        <div><p style="font-size:14px;font-weight:600">Dark Mode</p><p style="font-size:12.5px;color:var(--text-muted);margin-top:2px">Switch between light and dark theme</p></div>
+        <button class="btn btn-ghost" onclick="Theme.toggle()"><i class="fa-solid fa-circle-half-stroke"></i> Toggle</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--border-hairline)">
+        <div><p style="font-size:14px;font-weight:600">Compact Sidebar</p><p style="font-size:12.5px;color:var(--text-muted);margin-top:2px">Collapse the sidebar by default</p></div>
+        <button class="btn btn-ghost" id="collapseToggle"><i class="fa-solid fa-arrows-left-right"></i> Toggle</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Notifications</h3></div>
+      <div id="notifSettings"></div>
+    </div>
+  </div>
+  <div class="card fade-up d2" style="margin-top:20px;max-width:520px">
+    <div class="card-head"><h3>Danger Zone</h3></div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">Reset all demo data back to its original seeded state. This clears any records you've added or edited.</p>
+    <button class="btn btn-danger" id="resetDataBtn"><i class="fa-solid fa-rotate-left"></i> Reset Demo Data</button>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: session?.role || "student", activePage: "settings.html", pageTitle: "Settings" });
+
+  const notifOptions = [
+    { key:"email", label:"Email Notifications", desc:"Receive updates via email" },
+    { key:"assignments", label:"Assignment Reminders", desc:"Get notified before deadlines" },
+    { key:"notices", label:"Notice Board Alerts", desc:"New announcements and events" },
+  ];
+  document.getElementById("notifSettings").innerHTML = notifOptions.map(o => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-hairline)">
+      <div><p style="font-size:14px;font-weight:600">${o.label}</p><p style="font-size:12.5px;color:var(--text-muted);margin-top:2px">${o.desc}</p></div>
+      <label style="position:relative;display:inline-block;width:40px;height:22px">
+        <input type="checkbox" checked style="opacity:0;width:0;height:0" onchange="showToast('Preference saved','','success')">
+        <span style="position:absolute;inset:0;background:var(--gold-500);border-radius:20px;cursor:pointer"></span>
+        <span style="position:absolute;height:16px;width:16px;left:21px;top:3px;background:#fff;border-radius:50%"></span>
+      </label>
+    </div>`).join("");
+
+  document.getElementById("collapseToggle").addEventListener("click", () => {
+    document.querySelector(".app-shell").classList.toggle("collapsed");
+  });
+  document.getElementById("resetDataBtn").addEventListener("click", () => {
+    ["students","faculty","departments","courses","subjects","notices","assignments","timetable"].forEach(k => localStorage.removeItem("erp_"+k));
+    showToast("Data reset", "Demo data has been restored to defaults.", "success");
+    setTimeout(() => location.reload(), 700);
+  });
+  
+</script>
+</body>
+</html>

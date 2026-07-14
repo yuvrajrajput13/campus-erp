@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Study Materials — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING MATERIALS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up"><div><h1>Study Materials</h1><p class="sub">Lecture notes, slides and reference material shared by faculty.</p></div></div>
+  <div class="grid grid-3 fade-up d1" id="matGrid"></div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "student", activePage: "student-materials.html", pageTitle: "Study Materials" });
+
+  const materials = [
+    { title:"DSA — Trees & Graphs Notes", subject:"Data Structures & Algorithms", type:"PDF", size:"2.4 MB", icon:"fa-file-pdf", color:"red" },
+    { title:"Normalization Slides (Unit 3)", subject:"Database Management Systems", type:"PPTX", size:"5.1 MB", icon:"fa-file-powerpoint", color:"amber" },
+    { title:"Process Scheduling Cheat Sheet", subject:"Operating Systems", type:"PDF", size:"1.1 MB", icon:"fa-file-pdf", color:"red" },
+    { title:"Lab Manual — SQL Queries", subject:"Database Management Systems", type:"DOCX", size:"890 KB", icon:"fa-file-word", color:"blue" },
+    { title:"Semester Formula Sheet", subject:"Engineering Mathematics IV", type:"PDF", size:"640 KB", icon:"fa-file-pdf", color:"red" },
+    { title:"Elective Reading List", subject:"Open Elective", type:"PDF", size:"310 KB", icon:"fa-file-pdf", color:"red" },
+  ];
+  document.getElementById("matGrid").innerHTML = materials.map(m => `
+    <div class="card" style="display:flex;gap:14px;align-items:flex-start">
+      <div class="stat-icon ${m.color}" style="flex-shrink:0"><i class="fa-solid ${m.icon}"></i></div>
+      <div style="flex:1;min-width:0">
+        <h4 style="font-size:14px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.title}</h4>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">${m.subject}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted)">${m.type} · ${m.size}</span>
+          <button class="btn btn-sm btn-ghost" onclick="showToast('Download started','','info')"><i class="fa-solid fa-download"></i></button>
+        </div>
+      </div>
+    </div>`).join("");
+  
+</script>
+</body>
+</html>

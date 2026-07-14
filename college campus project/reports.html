@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reports & Analytics — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING REPORTS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Reports & Analytics</h1><p class="sub">Institution-wide performance and enrollment insights.</p></div>
+    <div class="page-actions"><button class="btn btn-gold"><i class="fa-solid fa-download"></i> Export PDF</button></div>
+  </div>
+  <div class="grid grid-2 fade-up d1">
+    <div class="card chart-card"><div class="card-head"><h3>Enrollment Growth</h3></div><canvas id="growthChart" height="140"></canvas></div>
+    <div class="card chart-card"><div class="card-head"><h3>Grade Distribution</h3></div><canvas id="gradeChart" height="140"></canvas></div>
+  </div>
+  <div class="grid grid-2" style="margin-top:20px">
+    <div class="card chart-card"><div class="card-head"><h3>Department-wise Faculty Ratio</h3></div><canvas id="ratioChart" height="140"></canvas></div>
+    <div class="card chart-card"><div class="card-head"><h3>Monthly Fee Collection (₹L)</h3></div><canvas id="feeTrendChart" height="140"></canvas></div>
+  </div>
+  
+</div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "admin", activePage: "reports.html", pageTitle: "Reports & Analytics" });
+
+  const departments = getData("departments");
+  new Chart(document.getElementById("growthChart"), { type:"line", data:{ labels:["2022","2023","2024","2025","2026"], datasets:[{ label:"Students", data:[780,860,940,1020,1106], borderColor:"#C89B3C", backgroundColor:"rgba(200,155,60,.12)", fill:true, tension:.4 }]}, options:{ plugins:{legend:{display:false}}, scales:{y:{grid:{color:"rgba(150,160,180,.15)"}},x:{grid:{display:false}}} } });
+  new Chart(document.getElementById("gradeChart"), { type:"doughnut", data:{ labels:["A+/A","B+/B","C/D"], datasets:[{ data:[42,38,20], backgroundColor:["#3F8F5F","#C89B3C","#C1443C"], borderWidth:0 }]}, options:{ cutout:"65%" } });
+  new Chart(document.getElementById("ratioChart"), { type:"bar", data:{ labels:departments.map(d=>d.code), datasets:[
+    { label:"Students", data:departments.map(d=>d.students), backgroundColor:"#12213D", borderRadius:6 },
+    { label:"Faculty x10", data:departments.map(d=>d.faculty*10), backgroundColor:"#C89B3C", borderRadius:6 }
+  ]}, options:{ scales:{y:{grid:{color:"rgba(150,160,180,.15)"}},x:{grid:{display:false}}} } });
+  new Chart(document.getElementById("feeTrendChart"), { type:"bar", data:{ labels:["Feb","Mar","Apr","May","Jun","Jul"], datasets:[{ data:[18,22,19,26,24,29], backgroundColor:"#3F8F5F", borderRadius:6 }]}, options:{ plugins:{legend:{display:false}}, scales:{y:{grid:{color:"rgba(150,160,180,.15)"}},x:{grid:{display:false}}} } });
+  
+</script>
+</body>
+</html>

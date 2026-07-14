@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Attendance — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING ATTENDANCE</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="page-head fade-up">
+    <div>
+      <h1>Attendance</h1>
+      <p class="sub">Overview across departments and daily marking.</p>
+    </div>
+    <div class="page-actions">
+      <input type="text" class="filter-select" id="attDate" placeholder="Select date" />
+      <select class="filter-select" id="subjectSelect"></select>
+    </div>
+  </div>
+
+  <div class="grid grid-4 fade-up d1">
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div></div><div class="stat-value" id="kpiTotal">0</div><div class="stat-label">Students in Session</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-user-check"></i></div></div><div class="stat-value" id="kpiPresent">0</div><div class="stat-label">Marked Present</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon red"><i class="fa-solid fa-user-xmark"></i></div></div><div class="stat-value" id="kpiAbsent">0</div><div class="stat-label">Marked Absent</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon amber"><i class="fa-solid fa-percent"></i></div></div><div class="stat-value" id="kpiPct">0%</div><div class="stat-label">Session Attendance</div></div>
+  </div>
+
+  <div class="card fade-up d2" style="margin-top:20px">
+    <div class="table-toolbar">
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search by name or roll no…" /></div>
+      <button class="btn btn-ghost btn-sm" id="markAllPresent"><i class="fa-solid fa-check-double"></i> Mark All Present</button>
+      <button class="btn btn-gold btn-sm" id="saveAttendance"><i class="fa-solid fa-floppy-disk"></i> Save Attendance</button>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: session?.role === "faculty" ? "faculty" : "admin", activePage: "attendance.html", pageTitle: "Attendance" });
+
+const attDateInput = document.getElementById("attDate");
+const todayISO = new Date().toISOString().slice(0,10);
+attDateInput.value = todayISO;
+new DatePicker(attDateInput, { value: todayISO, maxDate: todayISO });
+const subjects = getData("subjects");
+document.getElementById("subjectSelect").innerHTML = subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+
+let marks = {}; // studentId -> boolean present
+let table;
+
+function seedMarks(students) {
+  students.forEach(s => { if (!(s.id in marks)) marks[s.id] = s.attendance >= 75; });
+}
+
+function updateKpis(students) {
+  const total = students.length;
+  const present = students.filter(s => marks[s.id]).length;
+  document.getElementById("kpiTotal").textContent = total;
+  document.getElementById("kpiPresent").textContent = present;
+  document.getElementById("kpiAbsent").textContent = total - present;
+  document.getElementById("kpiPct").textContent = total ? Math.round(present/total*100) + "%" : "0%";
+}
+
+function loadTable() {
+  const students = getData("students");
+  seedMarks(students);
+  updateKpis(students);
+
+  const columns = [
+    { key: "name", label: "Student", sortable: true, render: r => `
+      <div class="cell-user"><div class="avatar">${initials(r.name)}</div><div><strong>${r.name}</strong><span>${r.rollNo}</span></div></div>` },
+    { key: "dept", label: "Dept", sortable: true },
+    { key: "attendance", label: "Overall %", sortable: true, render: r => `<span style="font-family:var(--font-mono)">${r.attendance}%</span>` },
+    { key: "mark", label: "Today's Status", render: r => `
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm ${marks[r.id] ? 'btn-gold' : 'btn-ghost'}" onclick="setMark('${r.id}',true)"><i class="fa-solid fa-check"></i> Present</button>
+        <button class="btn btn-sm ${!marks[r.id] ? 'btn-danger' : 'btn-ghost'}" onclick="setMark('${r.id}',false)"><i class="fa-solid fa-xmark"></i> Absent</button>
+      </div>` },
+  ];
+
+  table = new DataTable({
+    data: students, columns, container: document.getElementById("tableWrap"),
+    searchKeys: ["name","rollNo"], pageSize: 8,
+    emptyState: { icon: "fa-calendar-check", title: "No students found", message: "Adjust your search to find students." },
+  });
+  table.footer = document.getElementById("tableFooter");
+  table.render();
+}
+loadTable();
+
+function setMark(id, present) {
+  marks[id] = present;
+  loadTable();
+}
+
+document.getElementById("searchInput").addEventListener("input", e => table.setSearch(e.target.value));
+document.getElementById("markAllPresent").addEventListener("click", () => {
+  getData("students").forEach(s => marks[s.id] = true);
+  loadTable();
+  showToast("All marked present", "You can still adjust individual students below.", "info");
+});
+document.getElementById("saveAttendance").addEventListener("click", () => {
+  showToast("Attendance saved", `Session recorded for ${document.getElementById("attDate").value}.`, "success");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Courses & Subjects — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING COURSES</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Courses & Subjects</h1><p class="sub">Programs offered and subjects mapped to each department.</p></div>
+    <div class="page-actions"><button class="btn btn-gold" onclick="openModal('subjModal')"><i class="fa-solid fa-plus"></i> Add Subject</button></div>
+  </div>
+
+  <div class="card fade-up d1">
+    <div class="card-head"><h3>Programs Offered</h3></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Course</th><th>Department</th><th>Duration</th><th>Seats</th></tr></thead>
+      <tbody id="coursesBody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card fade-up d2" style="margin-top:20px">
+    <div class="card-head"><h3>Subjects</h3></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Subject</th><th>Code</th><th>Department</th><th>Credits</th></tr></thead>
+      <tbody id="subjectsBody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="modal-overlay" id="subjModal">
+    <div class="modal">
+      <div class="modal-head"><h3>Add Subject</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="modal-body">
+        <form class="form-grid" novalidate>
+          <div class="field full"><label>Subject Name</label><input type="text" id="sub-name" placeholder="e.g. Computer Networks" /><span class="err">Required.</span></div>
+          <div class="field"><label>Code</label><input type="text" id="sub-code" placeholder="e.g. CS305" /></div>
+          <div class="field"><label>Credits</label><input type="number" id="sub-credits" min="1" max="6" value="3" /></div>
+          <div class="field full"><label>Department</label><select id="sub-dept"></select></div>
+        </form>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" data-close-modal>Cancel</button><button class="btn btn-gold" id="saveSubj"><i class="fa-solid fa-check"></i> Save</button></div>
+    </div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "admin", activePage: "courses.html", pageTitle: "Courses & Subjects" });
+
+  const departments = getData("departments");
+  document.getElementById("sub-dept").innerHTML = departments.map(d => `<option value="${d.code}">${d.code} — ${d.name}</option>`).join("");
+
+  function renderCourses() {
+    document.getElementById("coursesBody").innerHTML = getData("courses").map(c => `
+      <tr><td><strong>${c.name}</strong></td><td><span class="badge info">${c.dept}</span></td><td>${c.duration}</td><td>${c.seats}</td></tr>`).join("");
+  }
+  function renderSubjects() {
+    document.getElementById("subjectsBody").innerHTML = getData("subjects").map(s => `
+      <tr><td><strong>${s.name}</strong></td><td style="font-family:var(--font-mono)">${s.code}</td><td><span class="badge info">${s.dept}</span></td><td>${s.credits}</td></tr>`).join("");
+  }
+  renderCourses(); renderSubjects();
+
+  document.getElementById("saveSubj").addEventListener("click", () => {
+    const nameEl = document.getElementById("sub-name");
+    if (!validateField(nameEl,{required:true})) return;
+    const list = getData("subjects");
+    list.push({ id:"S"+(list.length+1), name:nameEl.value.trim(), code:document.getElementById("sub-code").value.trim()||("SUB"+(list.length+1)), dept:document.getElementById("sub-dept").value, credits:Number(document.getElementById("sub-credits").value)||3, faculty:"" });
+    setData("subjects", list);
+    closeModal("subjModal"); showToast("Subject added","New subject added to the curriculum.","success");
+    nameEl.value=""; renderSubjects();
+  });
+  
+</script>
+</body>
+</html>

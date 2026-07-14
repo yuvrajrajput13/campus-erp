@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Management — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING STUDENTS</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="page-head fade-up">
+    <div>
+      <h1>Student Management</h1>
+      <p class="sub">Manage enrollment records, academic standing and fee status.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost"><i class="fa-solid fa-file-export"></i> Export CSV</button>
+      <button class="btn btn-gold" onclick="openModal('studentModal'); resetForm();"><i class="fa-solid fa-plus"></i> Add Student</button>
+    </div>
+  </div>
+
+  <div class="grid grid-4 fade-up" style="margin-bottom:20px">
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-user-graduate"></i></div></div><div class="stat-value" id="kpiTotal">0</div><div class="stat-label">Total Students</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div></div><div class="stat-value" id="kpiActive">0</div><div class="stat-label">Active Status</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div></div><div class="stat-value" id="kpiRisk">0</div><div class="stat-label">At Risk (Attendance)</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon amber"><i class="fa-solid fa-sack-dollar"></i></div></div><div class="stat-value" id="kpiPending">0</div><div class="stat-label">Fees Pending</div></div>
+  </div>
+
+  <div class="card fade-up d1">
+    <div class="table-toolbar">
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search by name, roll no. or email…" /></div>
+      <select class="filter-select" id="deptFilter"><option value="all">All Departments</option></select>
+      <select class="filter-select" id="statusFilter">
+        <option value="all">All Status</option>
+        <option value="Active">Active</option>
+        <option value="At Risk">At Risk</option>
+      </select>
+      <select class="filter-select" id="feeFilter">
+        <option value="all">All Fee Status</option>
+        <option value="Paid">Paid</option>
+        <option value="Pending">Pending</option>
+      </select>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+</div>
+
+<!-- Add/Edit Student Modal -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">Add New Student</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <form id="studentForm" class="form-grid" novalidate>
+        <input type="hidden" id="s-id" />
+        <div class="field full"><label>Full Name</label><input type="text" id="s-name" placeholder="e.g. Ishaan Gupta" /><span class="err">Name is required.</span></div>
+        <div class="field"><label>Roll Number</label><input type="text" id="s-roll" placeholder="e.g. CSE-21045" /><span class="err">Roll number is required.</span></div>
+        <div class="field"><label>Department</label><select id="s-dept"></select></div>
+        <div class="field full"><label>Email</label><input type="email" id="s-email" placeholder="student@campus.edu" /><span class="err">Enter a valid email.</span></div>
+        <div class="field"><label>Semester</label><select id="s-sem"></select></div>
+        <div class="field"><label>Fee Status</label><select id="s-fee"><option>Paid</option><option>Pending</option></select></div>
+        <div class="field"><label>Attendance %</label><input type="number" id="s-att" min="0" max="100" placeholder="85" /></div>
+        <div class="field"><label>GPA</label><input type="number" step="0.1" id="s-gpa" min="0" max="10" placeholder="8.2" /></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn btn-gold" id="saveStudentBtn"><i class="fa-solid fa-check"></i> Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head"><h3>Remove Student?</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body"><p style="font-size:14px;color:var(--text-secondary);line-height:1.6">This will permanently remove <strong id="deleteName"></strong> from the student records. This action cannot be undone.</p></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn btn-danger" id="confirmDeleteBtn"><i class="fa-solid fa-trash"></i> Remove</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+renderShell({ role: "admin", activePage: "students.html", pageTitle: "Students" });
+
+const departments = getData("departments");
+document.getElementById("s-sem").innerHTML = Array.from({length:8},(_,i)=>`<option>${i+1}</option>`).join("");
+document.getElementById("s-dept").innerHTML = departments.map(d => `<option value="${d.code}">${d.code} — ${d.name}</option>`).join("");
+document.getElementById("deptFilter").innerHTML += departments.map(d => `<option value="${d.code}">${d.code} — ${d.name}</option>`).join("");
+
+let deleteTargetId = null;
+let table;
+
+function refreshKpis(list) {
+  document.getElementById("kpiTotal").textContent = list.length;
+  document.getElementById("kpiActive").textContent = list.filter(s=>s.status==="Active").length;
+  document.getElementById("kpiRisk").textContent = list.filter(s=>s.status==="At Risk").length;
+  document.getElementById("kpiPending").textContent = list.filter(s=>s.fee==="Pending").length;
+}
+
+function loadTable() {
+  const students = getData("students");
+  refreshKpis(students);
+
+  const columns = [
+    { key: "name", label: "Student", sortable: true, render: (r) => `
+      <div class="cell-user">
+        <div class="avatar">${initials(r.name)}</div>
+        <div><strong>${r.name}</strong><span>${r.rollNo}</span></div>
+      </div>` },
+    { key: "dept", label: "Department", sortable: true },
+    { key: "semester", label: "Sem", sortable: true },
+    { key: "attendance", label: "Attendance", sortable: true, render: (r) => `
+      <div style="width:90px">
+        <div class="progress"><div style="width:${r.attendance}%; background:${r.attendance<70?'linear-gradient(90deg,#C1443C,#e07a72)':'linear-gradient(90deg,var(--gold-500),var(--gold-400))'}"></div></div>
+        <span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)">${r.attendance}%</span>
+      </div>` },
+    { key: "gpa", label: "GPA", sortable: true, render: (r) => `<span style="font-family:var(--font-mono)">${r.gpa}</span>` },
+    { key: "status", label: "Status", sortable: true, render: (r) => `<span class="badge ${r.status==="Active"?"success":"danger"}">${r.status}</span>` },
+    { key: "fee", label: "Fee", sortable: true, render: (r) => `<span class="badge ${r.fee==="Paid"?"success":"warning"}">${r.fee}</span>` },
+    { key: "actions", label: "", render: (r) => `
+      <div class="row-actions">
+        <button class="edit" title="Edit" onclick="editStudent('${r.id}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="del" title="Remove" onclick="askDelete('${r.id}','${r.name.replace(/'/g,"")}')"><i class="fa-solid fa-trash"></i></button>
+      </div>` },
+  ];
+
+  table = new DataTable({
+    data: students, columns, container: document.getElementById("tableWrap"),
+    searchKeys: ["name","rollNo","email"], pageSize: 7,
+    emptyState: { icon: "fa-user-graduate", title: "No students match your filters", message: "Try clearing search or filters to see all records." },
+  });
+  table.footer = document.getElementById("tableFooter");
+  table.render();
+}
+loadTable();
+
+document.getElementById("searchInput").addEventListener("input", (e) => table.setSearch(e.target.value));
+document.getElementById("deptFilter").addEventListener("change", (e) => table.setFilter("dept", e.target.value));
+document.getElementById("statusFilter").addEventListener("change", (e) => table.setFilter("status", e.target.value));
+document.getElementById("feeFilter").addEventListener("change", (e) => table.setFilter("fee", e.target.value));
+
+function resetForm() {
+  document.getElementById("modalTitle").textContent = "Add New Student";
+  document.getElementById("studentForm").reset();
+  document.getElementById("s-id").value = "";
+}
+
+function editStudent(id) {
+  const s = getData("students").find(x => x.id === id);
+  if (!s) return;
+  document.getElementById("modalTitle").textContent = "Edit Student";
+  document.getElementById("s-id").value = s.id;
+  document.getElementById("s-name").value = s.name;
+  document.getElementById("s-roll").value = s.rollNo;
+  document.getElementById("s-dept").value = s.dept;
+  document.getElementById("s-email").value = s.email;
+  document.getElementById("s-sem").value = s.semester;
+  document.getElementById("s-fee").value = s.fee;
+  document.getElementById("s-att").value = s.attendance;
+  document.getElementById("s-gpa").value = s.gpa;
+  openModal("studentModal");
+}
+
+function askDelete(id, name) {
+  deleteTargetId = id;
+  document.getElementById("deleteName").textContent = name;
+  openModal("deleteModal");
+}
+
+document.getElementById("confirmDeleteBtn").addEventListener("click", () => {
+  const list = getData("students").filter(s => s.id !== deleteTargetId);
+  setData("students", list);
+  closeModal("deleteModal");
+  showToast("Student removed", "The record has been deleted.", "success");
+  loadTable();
+});
+
+document.getElementById("saveStudentBtn").addEventListener("click", () => {
+  const nameEl = document.getElementById("s-name");
+  const rollEl = document.getElementById("s-roll");
+  const emailEl = document.getElementById("s-email");
+  const validName = validateField(nameEl, { required: true });
+  const validRoll = validateField(rollEl, { required: true });
+  const validEmail = validateField(emailEl, { required: true, email: true });
+  if (!(validName && validRoll && validEmail)) return;
+
+  const id = document.getElementById("s-id").value;
+  const list = getData("students");
+  const att = Number(document.getElementById("s-att").value) || 0;
+  const payload = {
+    rollNo: rollEl.value.trim(), name: nameEl.value.trim(), email: emailEl.value.trim(),
+    dept: document.getElementById("s-dept").value, semester: Number(document.getElementById("s-sem").value),
+    fee: document.getElementById("s-fee").value, attendance: att,
+    gpa: Number(document.getElementById("s-gpa").value) || 0,
+    status: att < 70 ? "At Risk" : "Active",
+  };
+
+  if (id) {
+    const idx = list.findIndex(s => s.id === id);
+    list[idx] = { ...list[idx], ...payload };
+    showToast("Student updated", `${payload.name}'s record has been saved.`, "success");
+  } else {
+    const newId = "STU" + (1000 + list.length + 1);
+    list.push({ id: newId, ...payload, phone: "+91 90000 00000", joined: new Date().toISOString().slice(0,10) });
+    showToast("Student added", `${payload.name} has been enrolled.`, "success");
+  }
+  setData("students", list);
+  closeModal("studentModal");
+  loadTable();
+});
+</script>
+</body>
+</html>

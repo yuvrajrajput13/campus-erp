@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Profile — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING PROFILE</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="card fade-up" style="padding:0;overflow:hidden">
+    <div class="profile-banner"></div>
+    <div class="profile-head">
+      <div class="avatar" data-user-initials>--</div>
+      <div style="flex:1">
+        <h2 style="font-size:20px" data-user-name>—</h2>
+        <p style="font-size:13px;color:var(--text-secondary)"><span data-user-role>—</span> · Campus ERP</p>
+      </div>
+      <button class="btn btn-ghost" onclick="openModal('editProfileModal')"><i class="fa-solid fa-pen"></i> Edit Profile</button>
+    </div>
+    <div style="padding:0 26px 26px">
+      <div class="profile-tabs">
+        <div class="profile-tab active">Overview</div>
+        <div class="profile-tab">Security</div>
+        <div class="profile-tab">Notifications</div>
+      </div>
+
+      <div class="grid grid-2">
+        <div>
+          <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:14px">Contact Information</h4>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div><span style="font-size:12px;color:var(--text-muted)">Email Address</span><p style="font-size:14px;margin-top:2px" data-user-email>—</p></div>
+            <div><span style="font-size:12px;color:var(--text-muted)">Phone Number</span><p style="font-size:14px;margin-top:2px">+91 98450 11223</p></div>
+            <div><span style="font-size:12px;color:var(--text-muted)">Login Since</span><p style="font-size:14px;margin-top:2px" data-user-login>—</p></div>
+          </div>
+        </div>
+        <div>
+          <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:14px">Account Details</h4>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div><span style="font-size:12px;color:var(--text-muted)">Role</span><p style="font-size:14px;margin-top:2px" data-user-role2>—</p></div>
+            <div><span style="font-size:12px;color:var(--text-muted)">Department</span><p style="font-size:14px;margin-top:2px">Computer Science & Engineering</p></div>
+            <div><span style="font-size:12px;color:var(--text-muted)">Status</span><p style="font-size:14px;margin-top:2px"><span class="badge success">Active</span></p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editProfileModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Profile</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <form id="profileForm" class="form-grid" novalidate>
+        <div class="field full"><label>Full Name</label><input type="text" id="p-name" /><span class="err">Name is required.</span></div>
+        <div class="field full"><label>Email Address</label><input type="email" id="p-email" /><span class="err">Enter a valid email.</span></div>
+        <div class="field full"><label>Phone Number</label><input type="text" id="p-phone" placeholder="+91 98450 11223" /></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn btn-gold" id="saveProfileBtn"><i class="fa-solid fa-check"></i> Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: session?.role || "student", activePage: "profile.html", pageTitle: "My Profile" });
+
+document.querySelectorAll("[data-user-email]").forEach(el => el.textContent = session.email);
+document.querySelectorAll("[data-user-role2]").forEach(el => el.textContent = session.role[0].toUpperCase()+session.role.slice(1));
+document.querySelectorAll("[data-user-login]").forEach(el => el.textContent = new Date(session.loginAt).toLocaleString());
+
+document.getElementById("p-name").value = session.name;
+document.getElementById("p-email").value = session.email;
+
+document.querySelectorAll(".profile-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".profile-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+  });
+});
+
+document.getElementById("saveProfileBtn").addEventListener("click", () => {
+  const nameEl = document.getElementById("p-name");
+  const emailEl = document.getElementById("p-email");
+  const validName = validateField(nameEl, { required: true });
+  const validEmail = validateField(emailEl, { required: true, email: true });
+  if (!(validName && validEmail)) return;
+
+  const updated = { ...session, name: nameEl.value.trim(), email: emailEl.value.trim() };
+  Session.set(updated);
+  closeModal("editProfileModal");
+  showToast("Profile updated", "Your changes have been saved.", "success");
+  setTimeout(() => location.reload(), 600);
+});
+</script>
+</body>
+</html>

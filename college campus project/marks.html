@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Marks Management — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING MARKS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Marks Management</h1><p class="sub">Semester assessment scores across subjects.</p></div>
+    <div class="page-actions"><select class="filter-select" id="subjSelect"></select></div>
+  </div>
+  <div class="card fade-up d1">
+    <div class="table-toolbar">
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search students…" /></div>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "admin", activePage: "marks.html", pageTitle: "Marks" });
+
+  const subjects = getData("subjects");
+  document.getElementById("subjSelect").innerHTML = subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+
+  function scoreFor(seed) {
+    const v = 55 + (seed * 37) % 45;
+    return v;
+  }
+  function grade(score) {
+    if (score >= 90) return ["A+","success"]; if (score >= 80) return ["A","success"];
+    if (score >= 70) return ["B+","info"]; if (score >= 60) return ["B","warning"];
+    return ["C","danger"];
+  }
+
+  let table;
+  function loadTable() {
+    const students = getData("students");
+    const rows = students.map((s,i) => ({...s, internal: scoreFor(i+3), external: scoreFor(i+11)}));
+    const columns = [
+      { key:"name", label:"Student", sortable:true, render:r=>`<div class="cell-user"><div class="avatar">${initials(r.name)}</div><div><strong>${r.name}</strong><span>${r.rollNo}</span></div></div>` },
+      { key:"internal", label:"Internal (30)", sortable:true, render:r=>`<span style="font-family:var(--font-mono)">${Math.round(r.internal*0.3)}</span>` },
+      { key:"external", label:"External (70)", sortable:true, render:r=>`<span style="font-family:var(--font-mono)">${Math.round(r.external*0.7)}</span>` },
+      { key:"total", label:"Total", sortable:true, render:r=>{ const t=Math.round(r.internal*0.3+r.external*0.7); return `<strong style="font-family:var(--font-mono)">${t}</strong>`; } },
+      { key:"grade", label:"Grade", render:r=>{ const t=Math.round(r.internal*0.3+r.external*0.7); const [g,c]=grade(t); return `<span class="badge ${c}">${g}</span>`; } },
+    ];
+    table = new DataTable({ data: rows, columns, container: document.getElementById("tableWrap"), searchKeys:["name","rollNo"], pageSize:8,
+      emptyState:{icon:"fa-chart-column",title:"No records found",message:"Try a different search term."} });
+    table.footer = document.getElementById("tableFooter"); table.render();
+  }
+  loadTable();
+  document.getElementById("searchInput").addEventListener("input", e => table.setSearch(e.target.value));
+  document.getElementById("subjSelect").addEventListener("change", loadTable);
+  
+</script>
+</body>
+</html>

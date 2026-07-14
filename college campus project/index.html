@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Campus ERP — Sign In</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING CAMPUS ERP</span></div>
+
+<div class="auth-shell">
+  <div class="auth-brandside">
+    <div class="brand-mark"><div class="mark-glyph">CE</div> Campus ERP</div>
+
+    <div class="brand-quote">
+      <span class="quote-num">Est. 2026 — Ledger Edition</span>
+      <h1>One record for every student, subject and semester.</h1>
+      <p>A single, unified system for admissions, attendance, assessments and administration — built for how a real campus actually runs.</p>
+    </div>
+
+    <div class="brand-stats">
+      <div><strong>1,106</strong><span>Enrolled Students</span></div>
+      <div><strong>64</strong><span>Faculty Members</span></div>
+      <div><strong>5</strong><span>Departments</span></div>
+    </div>
+  </div>
+
+  <div class="auth-formside">
+    <div class="auth-card fade-up">
+      <span class="eyebrow">Welcome back</span>
+      <h2>Sign in to your portal</h2>
+      <p class="sub">Select your role and continue with any credentials — this is a self-contained demo.</p>
+
+      <div class="role-tabs" id="roleTabs">
+        <button class="role-tab active" data-role="admin">Admin</button>
+        <button class="role-tab" data-role="faculty">Faculty</button>
+        <button class="role-tab" data-role="student">Student</button>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="field" id="nameField">
+          <label for="name">Full name</label>
+          <input type="text" id="name" placeholder="e.g. Ananya Rao" autocomplete="name" />
+          <span class="err">Please enter your name.</span>
+        </div>
+        <div class="field" id="emailField">
+          <label for="email">Email address</label>
+          <input type="email" id="email" placeholder="you@campus.edu" autocomplete="email" />
+          <span class="err">Please enter a valid email address.</span>
+        </div>
+        <div class="field" id="passField">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
+          <span class="err">Password must be at least 4 characters.</span>
+        </div>
+        <button type="submit" class="btn btn-gold btn-block">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In as <span id="roleLabel">Admin</span>
+        </button>
+      </form>
+
+      <div class="demo-note">
+        <i class="fa-solid fa-circle-info"></i>
+        Demo mode — no backend or authentication server. Any name, email and password will sign you in and simulate that role's dashboard, data persisted to your browser's Local Storage.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+  let selectedRole = "admin";
+  const roleNames = { admin: "Admin", faculty: "Faculty", student: "Student" };
+
+  document.querySelectorAll(".role-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".role-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      selectedRole = tab.dataset.role;
+      document.getElementById("roleLabel").textContent = roleNames[selectedRole];
+    });
+  });
+
+  document.getElementById("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("name");
+    const email = document.getElementById("email");
+    const password = document.getElementById("password");
+
+    const validName = validateField(name, { required: true });
+    const validEmail = validateField(email, { required: true, email: true });
+    const validPass = validateField(password, { required: true, minLength: 4 });
+
+    if (!(validName && validEmail && validPass)) return;
+
+    Session.set({
+      name: name.value.trim(),
+      email: email.value.trim(),
+      role: selectedRole,
+      loginAt: new Date().toISOString(),
+    });
+
+    showToast("Signed in", `Welcome back, ${name.value.trim().split(" ")[0]}.`, "success");
+    setTimeout(() => {
+      window.location.href = selectedRole + "-dashboard.html";
+    }, 500);
+  });
+
+  // If already logged in, skip straight to dashboard
+  const existing = Session.get();
+  if (existing) {
+    document.getElementById("name").value = existing.name;
+    document.getElementById("email").value = existing.email;
+  }
+</script>
+</body>
+</html>

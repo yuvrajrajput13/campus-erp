@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Faculty Management — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING FACULTY</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Faculty Management</h1><p class="sub">Manage teaching staff records across departments.</p></div>
+    <div class="page-actions"><button class="btn btn-gold" onclick="openModal('facModal'); resetForm();"><i class="fa-solid fa-plus"></i> Add Faculty</button></div>
+  </div>
+  <div class="card fade-up d1">
+    <div class="table-toolbar">
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search by name or email…" /></div>
+      <select class="filter-select" id="deptFilter"><option value="all">All Departments</option></select>
+      <select class="filter-select" id="statusFilter"><option value="all">All Status</option><option>Active</option><option>On Leave</option></select>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+
+  <div class="modal-overlay" id="facModal">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">Add Faculty</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="modal-body">
+        <form class="form-grid" novalidate>
+          <input type="hidden" id="f-id" />
+          <div class="field full"><label>Full Name</label><input type="text" id="f-name" placeholder="Dr./Prof. Name" /><span class="err">Name is required.</span></div>
+          <div class="field full"><label>Email</label><input type="email" id="f-email" placeholder="faculty@campus.edu" /><span class="err">Enter a valid email.</span></div>
+          <div class="field"><label>Department</label><select id="f-dept"></select></div>
+          <div class="field"><label>Designation</label><select id="f-desig"><option>Professor</option><option>Associate Professor</option><option>Assistant Professor</option><option>HOD</option></select></div>
+          <div class="field"><label>Phone</label><input type="text" id="f-phone" placeholder="+91 98450 00000" /></div>
+          <div class="field"><label>Status</label><select id="f-status"><option>Active</option><option>On Leave</option></select></div>
+        </form>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" data-close-modal>Cancel</button><button class="btn btn-gold" id="saveFaculty"><i class="fa-solid fa-check"></i> Save</button></div>
+    </div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "admin", activePage: "faculty.html", pageTitle: "Faculty" });
+
+  const departments = getData("departments");
+  document.getElementById("f-dept").innerHTML = departments.map(d => `<option value="${d.code}">${d.code} — ${d.name}</option>`).join("");
+  document.getElementById("deptFilter").innerHTML += departments.map(d => `<option value="${d.code}">${d.code}</option>`).join("");
+
+  let table;
+  function loadTable() {
+    const list = getData("faculty");
+    const columns = [
+      { key:"name", label:"Faculty", sortable:true, render:r=>`<div class="cell-user"><div class="avatar">${initials(r.name)}</div><div><strong>${r.name}</strong><span>${r.email}</span></div></div>` },
+      { key:"dept", label:"Department", sortable:true, render:r=>`<span class="badge info">${r.dept}</span>` },
+      { key:"designation", label:"Designation", sortable:true },
+      { key:"joined", label:"Joined", sortable:true },
+      { key:"status", label:"Status", sortable:true, render:r=>`<span class="badge ${r.status==="Active"?"success":"warning"}">${r.status}</span>` },
+      { key:"actions", label:"", render:r=>`<div class="row-actions"><button class="edit" onclick="editFaculty('${r.id}')"><i class="fa-solid fa-pen"></i></button><button class="del" onclick="deleteFaculty('${r.id}')"><i class="fa-solid fa-trash"></i></button></div>` },
+    ];
+    table = new DataTable({ data:list, columns, container:document.getElementById("tableWrap"), searchKeys:["name","email"], pageSize:7,
+      emptyState:{icon:"fa-chalkboard-user",title:"No faculty found",message:"Try adjusting your search or filters."} });
+    table.footer = document.getElementById("tableFooter"); table.render();
+  }
+  loadTable();
+  document.getElementById("searchInput").addEventListener("input", e=>table.setSearch(e.target.value));
+  document.getElementById("deptFilter").addEventListener("change", e=>table.setFilter("dept", e.target.value));
+  document.getElementById("statusFilter").addEventListener("change", e=>table.setFilter("status", e.target.value));
+
+  function resetForm() { document.getElementById("modalTitle").textContent = "Add Faculty"; document.getElementById("f-id").value=""; ["f-name","f-email","f-phone"].forEach(id=>document.getElementById(id).value=""); }
+  function editFaculty(id) {
+    const f = getData("faculty").find(x=>x.id===id); if (!f) return;
+    document.getElementById("modalTitle").textContent = "Edit Faculty";
+    document.getElementById("f-id").value=f.id; document.getElementById("f-name").value=f.name; document.getElementById("f-email").value=f.email;
+    document.getElementById("f-dept").value=f.dept; document.getElementById("f-desig").value=f.designation; document.getElementById("f-phone").value=f.phone; document.getElementById("f-status").value=f.status;
+    openModal("facModal");
+  }
+  function deleteFaculty(id) {
+    setData("faculty", getData("faculty").filter(f=>f.id!==id));
+    showToast("Faculty removed","The record has been deleted.","success"); loadTable();
+  }
+  document.getElementById("saveFaculty").addEventListener("click", () => {
+    const nameEl=document.getElementById("f-name"), emailEl=document.getElementById("f-email");
+    if (!(validateField(nameEl,{required:true}) && validateField(emailEl,{required:true,email:true}))) return;
+    const id = document.getElementById("f-id").value;
+    const list = getData("faculty");
+    const payload = { name:nameEl.value.trim(), email:emailEl.value.trim(), dept:document.getElementById("f-dept").value, designation:document.getElementById("f-desig").value, phone:document.getElementById("f-phone").value.trim(), status:document.getElementById("f-status").value };
+    if (id) { const idx=list.findIndex(f=>f.id===id); list[idx]={...list[idx],...payload}; showToast("Faculty updated","Changes saved successfully.","success"); }
+    else { list.push({ id:"F"+(list.length+1), ...payload, subjects:[], joined:new Date().toISOString().slice(0,10) }); showToast("Faculty added","New faculty member added.","success"); }
+    setData("faculty", list); closeModal("facModal"); loadTable();
+  });
+  
+</script>
+</body>
+</html>

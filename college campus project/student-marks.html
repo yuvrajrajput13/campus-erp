@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Marks — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING MARKS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up"><div><h1>My Marks</h1><p class="sub">Semester 4 · Internal & external assessment.</p></div></div>
+  <div class="card chart-card fade-up d1"><div class="card-head"><h3>Score by Subject</h3></div><canvas id="chart" height="130"></canvas></div>
+  <div class="card fade-up d2" style="margin-top:20px">
+    <div class="card-head"><h3>Detailed Marksheet</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>Subject</th><th>Internal (30)</th><th>External (70)</th><th>Total</th><th>Grade</th></tr></thead><tbody id="mBody"></tbody></table></div>
+  </div>
+  
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "student", activePage: "student-marks.html", pageTitle: "Marks" });
+
+  const rows = [
+    { subject:"Data Structures & Algorithms", internal:27, external:61 },
+    { subject:"Database Management Systems", internal:25, external:58 },
+    { subject:"Operating Systems", internal:22, external:49 },
+    { subject:"Engineering Mathematics IV", internal:26, external:55 },
+    { subject:"Open Elective", internal:28, external:64 },
+  ];
+  function grade(t){ if(t>=90) return ["A+","success"]; if(t>=80) return ["A","success"]; if(t>=70) return ["B+","info"]; if(t>=60) return ["B","warning"]; return ["C","danger"]; }
+  document.getElementById("mBody").innerHTML = rows.map(r => { const t=r.internal+r.external; const [g,c]=grade(t); return `
+    <tr><td><strong>${r.subject}</strong></td><td>${r.internal}</td><td>${r.external}</td><td style="font-family:var(--font-mono)">${t}</td><td><span class="badge ${c}">${g}</span></td></tr>`; }).join("");
+  new Chart(document.getElementById("chart"), { type:"bar", data:{ labels:rows.map(r=>r.subject.split(" ")[0]), datasets:[{ data:rows.map(r=>r.internal+r.external), backgroundColor:"#C89B3C", borderRadius:6 }]}, options:{ plugins:{legend:{display:false}}, scales:{y:{min:0,max:100,grid:{color:"rgba(150,160,180,.15)"}},x:{grid:{display:false}}} } });
+  
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Notice Board — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING NOTICES</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="page-head fade-up">
+    <div>
+      <h1>Notice Board</h1>
+      <p class="sub">Announcements, deadlines and campus updates.</p>
+    </div>
+    <div class="page-actions" id="postActionWrap" style="display:none">
+      <button class="btn btn-gold" onclick="openModal('noticeModal')"><i class="fa-solid fa-plus"></i> Post Notice</button>
+    </div>
+  </div>
+
+  <div class="table-toolbar fade-up">
+    <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search notices…" /></div>
+    <select class="filter-select" id="categoryFilter">
+      <option value="all">All Categories</option>
+      <option>Exams</option><option>Event</option><option>Fees</option><option>Faculty</option><option>General</option>
+    </select>
+  </div>
+
+  <div id="noticeList" class="fade-up d1" style="display:flex;flex-direction:column;gap:14px;margin-top:16px"></div>
+</div>
+
+<div class="modal-overlay" id="noticeModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Post New Notice</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <form id="noticeForm" class="form-grid" novalidate>
+        <div class="field full"><label>Title</label><input type="text" id="n-title" placeholder="Notice headline" /><span class="err">Title is required.</span></div>
+        <div class="field"><label>Category</label><select id="n-cat"><option>Exams</option><option>Event</option><option>Fees</option><option>Faculty</option><option>General</option></select></div>
+        <div class="field"><label>Audience</label><select id="n-aud"><option>All</option><option>Students</option><option>Faculty</option></select></div>
+        <div class="field full"><label>Message</label><textarea id="n-body" rows="4" style="width:100%;padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-hairline-strong);background:var(--bg-surface);color:var(--text-primary);font-family:inherit;font-size:14px;resize:vertical" placeholder="Write the notice details…"></textarea><span class="err">Message is required.</span></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn btn-gold" id="publishBtn"><i class="fa-solid fa-bullhorn"></i> Publish</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: session?.role || "student", activePage: "notices.html", pageTitle: "Notice Board" });
+
+if (session && session.role !== "student") document.getElementById("postActionWrap").style.display = "flex";
+
+const catColor = { Exams: "danger", Event: "info", Fees: "warning", Faculty: "success", General: "info" };
+let currentSearch = "", currentCat = "all";
+
+function renderNotices() {
+  let list = getData("notices").slice().sort((a,b) => new Date(b.date) - new Date(a.date));
+  if (currentSearch) list = list.filter(n => n.title.toLowerCase().includes(currentSearch) || n.body.toLowerCase().includes(currentSearch));
+  if (currentCat !== "all") list = list.filter(n => n.category === currentCat);
+
+  const wrap = document.getElementById("noticeList");
+  if (!list.length) {
+    wrap.innerHTML = `<div class="card"><div class="empty-state"><div class="icon"><i class="fa-solid fa-bullhorn"></i></div><h4>No notices found</h4><p>Try a different search term or category.</p></div></div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(n => `
+    <div class="card" style="display:flex;gap:16px;align-items:flex-start">
+      <div class="activity-icon" style="width:44px;height:44px;font-size:16px;flex-shrink:0"><i class="fa-solid fa-bullhorn"></i></div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="badge ${catColor[n.category]||'info'}">${n.category}</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono)">${n.date} · For ${n.audience}</span>
+        </div>
+        <h4 style="font-size:15px;margin-bottom:6px">${n.title}</h4>
+        <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.6">${n.body}</p>
+      </div>
+    </div>`).join("");
+}
+renderNotices();
+
+document.getElementById("searchInput").addEventListener("input", e => { currentSearch = e.target.value.toLowerCase(); renderNotices(); });
+document.getElementById("categoryFilter").addEventListener("change", e => { currentCat = e.target.value; renderNotices(); });
+
+document.getElementById("publishBtn").addEventListener("click", () => {
+  const titleEl = document.getElementById("n-title");
+  const bodyEl = document.getElementById("n-body");
+  const validTitle = validateField(titleEl, { required: true });
+  const validBody = validateField(bodyEl, { required: true });
+  if (!(validTitle && validBody)) return;
+
+  const list = getData("notices");
+  list.unshift({
+    id: "N" + (list.length + 1), title: titleEl.value.trim(), category: document.getElementById("n-cat").value,
+    audience: document.getElementById("n-aud").value, date: new Date().toISOString().slice(0,10), body: bodyEl.value.trim(),
+  });
+  setData("notices", list);
+  closeModal("noticeModal");
+  showToast("Notice published", "Your announcement is now live on the board.", "success");
+  document.getElementById("noticeForm").reset();
+  renderNotices();
+});
+</script>
+</body>
+</html>

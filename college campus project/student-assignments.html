@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Assignments — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING ASSIGNMENTS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up"><div><h1>Assignments</h1><p class="sub">Track and submit your pending coursework.</p></div></div>
+  <div id="asgList" class="fade-up d1" style="display:flex;flex-direction:column;gap:14px"></div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "student", activePage: "student-assignments.html", pageTitle: "Assignments" });
+
+  const submitted = JSON.parse(localStorage.getItem("erp_submitted")||"[]");
+  function renderAsg() {
+    document.getElementById("asgList").innerHTML = getData("assignments").map(a => {
+      const done = submitted.includes(a.id);
+      return `
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+        <div>
+          <span class="badge ${done?"success":(a.status==="Closing Soon"?"warning":"info")}">${done?"Submitted":a.status}</span>
+          <h4 style="font-size:15px;margin:8px 0 4px">${a.title}</h4>
+          <p style="font-size:12.5px;color:var(--text-muted)">${a.subject} · Due ${a.due}</p>
+        </div>
+        <button class="btn ${done?"btn-ghost":"btn-gold"}" ${done?"disabled":""} onclick="submitAsg('${a.id}')"><i class="fa-solid ${done?"fa-circle-check":"fa-paper-plane"}"></i> ${done?"Submitted":"Submit"}</button>
+      </div>`;
+    }).join("");
+  }
+  renderAsg();
+  function submitAsg(id) {
+    submitted.push(id); localStorage.setItem("erp_submitted", JSON.stringify(submitted));
+    showToast("Assignment submitted","Your work has been sent for review.","success"); renderAsg();
+  }
+  
+</script>
+</body>
+</html>

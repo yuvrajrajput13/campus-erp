@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Timetable — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING TIMETABLE</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Weekly Timetable</h1><p class="sub">Semester 4 · Computer Science & Engineering</p></div>
+  </div>
+  <div class="card fade-up d1">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Day</th><th>9:00</th><th>10:00</th><th>11:15</th><th>12:15</th><th>2:00</th><th>3:00</th></tr></thead>
+      <tbody id="ttBody"></tbody>
+    </table></div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: session?.role || "student", activePage: "timetable.html", pageTitle: "Timetable" });
+
+  const tt = getData("timetable");
+  document.getElementById("ttBody").innerHTML = tt.map(row => `
+    <tr><td><strong>${row.day}</strong></td>${row.slots.map(s => s==="—" ? `<td style="color:var(--text-muted)">—</td>` : `<td><span class="badge info">${s}</span></td>`).join("")}</tr>`).join("");
+  
+</script>
+</body>
+</html>

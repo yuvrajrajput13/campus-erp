@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard — Campus ERP Student</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING DASHBOARD</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="page-head fade-up">
+    <div>
+      <h1>Hi, <span data-user-name>Student</span> 👋</h1>
+      <p class="sub">Semester 4 · Computer Science & Engineering</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost"><i class="fa-solid fa-folder-open"></i> Study Materials</button>
+      <button class="btn btn-gold"><i class="fa-solid fa-file-lines"></i> View Assignments</button>
+    </div>
+  </div>
+
+  <div class="grid grid-4 fade-up d1">
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-calendar-check"></i></div><span class="trend up"><i class="fa-solid fa-arrow-up"></i> Good</span></div><div class="stat-value">87%</div><div class="stat-label">Attendance</div><div class="stat-rule">Minimum required: 75%</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-layer-group"></i></div></div><div class="stat-value">4</div><div class="stat-label">Current Semester</div><div class="stat-rule">Ends 15 Nov 2026</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon amber"><i class="fa-solid fa-award"></i></div></div><div class="stat-value">8.4</div><div class="stat-label">Current GPA</div><div class="stat-rule">CGPA: 8.1</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon red"><i class="fa-solid fa-file-lines"></i></div></div><div class="stat-value">3</div><div class="stat-label">Upcoming Assignments</div><div class="stat-rule">Next due in 4 days</div></div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px;grid-template-columns:1.4fr 1fr">
+    <div class="card chart-card fade-up d2">
+      <div class="card-head"><h3>Attendance by Subject</h3></div>
+      <canvas id="attSubjectChart" height="140"></canvas>
+    </div>
+    <div class="card fade-up d2">
+      <div class="card-head"><h3>Latest Notices</h3><span class="link">View all</span></div>
+      <div id="latestNotices"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:20px">
+    <div class="card fade-up d3">
+      <div class="card-head"><h3>Upcoming Assignments</h3></div>
+      <div id="assignmentList"></div>
+    </div>
+    <div class="card fade-up d3">
+      <div class="card-head"><h3>Fee Status</h3><span class="link">Details</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0 16px">
+        <div><div class="stat-value" style="font-size:22px">₹42,000 <span style="font-size:13px;color:var(--text-muted);font-weight:500">paid</span></div><p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">of ₹68,000 total for this semester</p></div>
+        <span class="badge warning">Partial</span>
+      </div>
+      <div class="progress" style="height:9px"><div style="width:62%"></div></div>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:10px">Remaining ₹26,000 due by 25 July 2026</p>
+    </div>
+    <div class="card fade-up d3">
+      <div class="card-head"><h3>Calendar</h3></div>
+      <div id="studentCalendar"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+renderShell({ role: "student", activePage: "student-dashboard.html", pageTitle: "Dashboard" });
+
+const notices = getData("notices");
+document.getElementById("latestNotices").innerHTML = notices.slice(0,4).map(n => `
+  <div class="activity-item">
+    <div class="activity-icon"><i class="fa-solid fa-bullhorn"></i></div>
+    <div><p><strong>${n.title}</strong></p><span>${n.category} · ${n.date}</span></div>
+  </div>`).join("");
+
+const assignments = getData("assignments");
+document.getElementById("assignmentList").innerHTML = assignments.map(a => `
+  <div class="activity-item">
+    <div class="activity-icon"><i class="fa-solid fa-file-lines"></i></div>
+    <div><p><strong>${a.title}</strong></p><span>${a.subject} · Due ${a.due}</span></div>
+  </div>`).join("");
+
+new Chart(document.getElementById("attSubjectChart"), {
+  type: "bar",
+  data: {
+    labels: ["DSA","DBMS","OS","Maths","Elective"],
+    datasets: [{ data: [91, 84, 76, 88, 95], backgroundColor: ["#C89B3C","#C89B3C","#C1443C","#C89B3C","#C89B3C"], borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y:{min:0,max:100,grid:{color:"rgba(150,160,180,.15)"}}, x:{grid:{display:false}} } }
+});
+
+const calEvents = [
+  ...notices.map(n => ({ date: n.date, title: n.title, type: n.category === "Exams" ? "exam" : n.category === "Fees" ? "fee" : "event" })),
+  ...assignments.map(a => ({ date: a.due, title: `Due: ${a.title}`, type: "assignment" })),
+  { date: "2026-07-25", title: "Fee balance due", type: "fee" },
+];
+new CalendarWidget(document.getElementById("studentCalendar"), { events: calEvents });
+</script>
+</body>
+</html>

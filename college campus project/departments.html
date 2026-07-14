@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Departments — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING DEPARTMENTS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Department Management</h1><p class="sub">Academic departments, heads and enrollment strength.</p></div>
+    <div class="page-actions"><button class="btn btn-gold" onclick="openModal('deptModal')"><i class="fa-solid fa-plus"></i> Add Department</button></div>
+  </div>
+  <div class="grid grid-3 fade-up d1" id="deptCards"></div>
+
+  <div class="modal-overlay" id="deptModal">
+    <div class="modal">
+      <div class="modal-head"><h3>Add Department</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="modal-body">
+        <form class="form-grid" novalidate>
+          <div class="field full"><label>Department Name</label><input type="text" id="d-name" placeholder="e.g. Artificial Intelligence & Data Science" /><span class="err">Name is required.</span></div>
+          <div class="field"><label>Code</label><input type="text" id="d-code" placeholder="e.g. AIDS" /><span class="err">Code is required.</span></div>
+          <div class="field"><label>Head of Department</label><input type="text" id="d-head" placeholder="Dr. Name" /></div>
+        </form>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" data-close-modal>Cancel</button><button class="btn btn-gold" id="saveDept"><i class="fa-solid fa-check"></i> Save</button></div>
+    </div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "admin", activePage: "departments.html", pageTitle: "Departments" });
+
+  function renderDepts() {
+    const depts = getData("departments");
+    document.getElementById("deptCards").innerHTML = depts.map(d => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div class="stat-icon blue" style="margin-bottom:12px"><i class="fa-solid fa-building-columns"></i></div>
+          <span class="badge info">${d.code}</span>
+        </div>
+        <h4 style="font-size:15.5px;margin-bottom:4px">${d.name}</h4>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">Headed by ${d.head}</p>
+        <div style="display:flex;gap:18px;padding-top:12px;border-top:1px dashed var(--border-hairline-strong)">
+          <div><strong style="font-family:var(--font-mono);font-size:16px">${d.students}</strong><p style="font-size:11px;color:var(--text-muted)">Students</p></div>
+          <div><strong style="font-family:var(--font-mono);font-size:16px">${d.faculty}</strong><p style="font-size:11px;color:var(--text-muted)">Faculty</p></div>
+        </div>
+      </div>`).join("");
+  }
+  renderDepts();
+  document.getElementById("saveDept").addEventListener("click", () => {
+    const nameEl = document.getElementById("d-name"), codeEl = document.getElementById("d-code");
+    if (!(validateField(nameEl,{required:true}) && validateField(codeEl,{required:true}))) return;
+    const list = getData("departments");
+    list.push({ id: "D"+(list.length+1), name: nameEl.value.trim(), code: codeEl.value.trim().toUpperCase(), head: document.getElementById("d-head").value.trim() || "Unassigned", students: 0, faculty: 0 });
+    setData("departments", list);
+    closeModal("deptModal"); showToast("Department added","New department created successfully.","success");
+    nameEl.value=""; codeEl.value=""; renderDepts();
+  });
+  
+</script>
+</body>
+</html>

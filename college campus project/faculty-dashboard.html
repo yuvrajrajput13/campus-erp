@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard — Campus ERP Faculty</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING DASHBOARD</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="page-head fade-up">
+    <div>
+      <h1>Good morning, <span data-user-name>Faculty</span></h1>
+      <p class="sub">You have 3 classes and 1 assignment deadline today.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost"><i class="fa-solid fa-calendar-check"></i> Mark Attendance</button>
+      <button class="btn btn-gold"><i class="fa-solid fa-pen-to-square"></i> Enter Marks</button>
+    </div>
+  </div>
+
+  <div class="grid grid-4 fade-up d1">
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-chalkboard"></i></div><span class="trend up"><i class="fa-solid fa-arrow-up"></i> Today</span></div><div class="stat-value">3</div><div class="stat-label">Today's Classes</div><div class="stat-rule">Next: DBMS · 11:15 AM · Room 204</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon amber"><i class="fa-solid fa-file-lines"></i></div></div><div class="stat-value">2</div><div class="stat-label">Pending Assignments</div><div class="stat-rule">To review and grade</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-calendar-check"></i></div></div><div class="stat-value">91%</div><div class="stat-label">Attendance Status</div><div class="stat-rule">Marked this week</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon red"><i class="fa-solid fa-chart-line"></i></div></div><div class="stat-value">7.6</div><div class="stat-label">Avg. Student Performance</div><div class="stat-rule">Across your subjects</div></div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px;grid-template-columns:1.4fr 1fr">
+    <div class="card fade-up d2">
+      <div class="card-head"><h3>Today's Timetable</h3><span class="link">Full timetable</span></div>
+      <div id="todaySchedule"></div>
+    </div>
+    <div class="card fade-up d2">
+      <div class="card-head"><h3>My Subjects</h3></div>
+      <div id="mySubjects"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px">
+    <div class="card fade-up d3">
+      <div class="card-head"><h3>Pending Assignments</h3><span class="link">View all</span></div>
+      <div id="assignmentList"></div>
+    </div>
+    <div class="card chart-card fade-up d3">
+      <div class="card-head"><h3>Student Performance — DSA</h3></div>
+      <canvas id="perfChart" height="150"></canvas>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+renderShell({ role: "faculty", activePage: "faculty-dashboard.html", pageTitle: "Dashboard" });
+
+const subjects = getData("subjects").filter(s => s.faculty === "F1" || s.faculty === "F2");
+const mySubs = getData("subjects").slice(0,3);
+document.getElementById("mySubjects").innerHTML = mySubs.map(s => `
+  <div class="activity-item">
+    <div class="activity-icon"><i class="fa-solid fa-book"></i></div>
+    <div><p><strong>${s.name}</strong></p><span>${s.code} · ${s.credits} credits</span></div>
+  </div>`).join("");
+
+const schedule = [
+  { time: "9:00 – 10:00", subject: "Data Structures & Algorithms", room: "Room 118", tag: "Lecture" },
+  { time: "11:15 – 12:15", subject: "Database Management Systems", room: "Room 204", tag: "Lecture" },
+  { time: "2:00 – 3:00", subject: "DSA Lab", room: "Lab 3", tag: "Practical" },
+];
+document.getElementById("todaySchedule").innerHTML = schedule.map(s => `
+  <div class="activity-item">
+    <div class="activity-icon"><i class="fa-solid fa-clock"></i></div>
+    <div style="flex:1"><p><strong>${s.subject}</strong> <span class="badge info" style="margin-left:6px">${s.tag}</span></p><span>${s.time} · ${s.room}</span></div>
+  </div>`).join("");
+
+const assignments = getData("assignments");
+document.getElementById("assignmentList").innerHTML = assignments.map(a => `
+  <div class="activity-item">
+    <div class="activity-icon"><i class="fa-solid fa-file-lines"></i></div>
+    <div style="flex:1">
+      <p><strong>${a.title}</strong></p>
+      <span>${a.subject} · Due ${a.due} · ${a.submissions}/${a.total} submitted</span>
+      <div class="progress" style="margin-top:6px"><div style="width:${Math.round(a.submissions/a.total*100)}%"></div></div>
+    </div>
+  </div>`).join("");
+
+new Chart(document.getElementById("perfChart"), {
+  type: "bar",
+  data: {
+    labels: ["A+","A","B+","B","C","D"],
+    datasets: [{ data: [6,11,14,9,5,3], backgroundColor: "#C89B3C", borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y:{grid:{color:"rgba(150,160,180,.15)"}}, x:{grid:{display:false}} } }
+});
+</script>
+</body>
+</html>

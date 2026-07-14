@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fee Management — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING FEES</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Fee Management</h1><p class="sub">Track semester fee collection and outstanding dues.</p></div>
+    <div class="page-actions"><button class="btn btn-ghost"><i class="fa-solid fa-file-export"></i> Export Ledger</button></div>
+  </div>
+  <div class="grid grid-4 fade-up d1">
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-sack-dollar"></i></div></div><div class="stat-value" id="kpiCollected">₹0</div><div class="stat-label">Total Collected</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon red"><i class="fa-solid fa-hourglass-half"></i></div></div><div class="stat-value" id="kpiPending">₹0</div><div class="stat-label">Total Pending</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div></div><div class="stat-value" id="kpiPaidCount">0</div><div class="stat-label">Students Paid</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon amber"><i class="fa-solid fa-triangle-exclamation"></i></div></div><div class="stat-value" id="kpiDueCount">0</div><div class="stat-label">Students with Dues</div></div>
+  </div>
+  <div class="card fade-up d2" style="margin-top:20px">
+    <div class="table-toolbar">
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search students…" /></div>
+      <select class="filter-select" id="statusFilter"><option value="all">All Status</option><option>Paid</option><option>Pending</option></select>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "admin", activePage: "fees.html", pageTitle: "Fee Management" });
+
+  const FEE_AMOUNT = 68000;
+  let table;
+  function loadTable() {
+    const students = getData("students");
+    const paid = students.filter(s=>s.fee==="Paid");
+    const pending = students.filter(s=>s.fee==="Pending");
+    document.getElementById("kpiCollected").textContent = "₹" + (paid.length*FEE_AMOUNT).toLocaleString("en-IN");
+    document.getElementById("kpiPending").textContent = "₹" + (pending.length*Math.round(FEE_AMOUNT*0.4)).toLocaleString("en-IN");
+    document.getElementById("kpiPaidCount").textContent = paid.length;
+    document.getElementById("kpiDueCount").textContent = pending.length;
+
+    const columns = [
+      { key:"name", label:"Student", sortable:true, render:r=>`<div class="cell-user"><div class="avatar">${initials(r.name)}</div><div><strong>${r.name}</strong><span>${r.rollNo}</span></div></div>` },
+      { key:"dept", label:"Department", sortable:true },
+      { key:"total", label:"Total Fee", render:()=>`<span style="font-family:var(--font-mono)">₹${FEE_AMOUNT.toLocaleString("en-IN")}</span>` },
+      { key:"paidAmt", label:"Paid", render:r=>`<span style="font-family:var(--font-mono)">₹${(r.fee==="Paid"?FEE_AMOUNT:Math.round(FEE_AMOUNT*0.6)).toLocaleString("en-IN")}</span>` },
+      { key:"fee", label:"Status", sortable:true, render:r=>`<span class="badge ${r.fee==="Paid"?"success":"warning"}">${r.fee}</span>` },
+      { key:"actions", label:"", render:r=>`<button class="btn btn-sm btn-ghost" onclick="markPaid('${r.id}')">${r.fee==="Paid"?"Send Receipt":"Mark Paid"}</button>` },
+    ];
+    table = new DataTable({ data: students, columns, container: document.getElementById("tableWrap"), searchKeys:["name","rollNo"], pageSize:8,
+      emptyState:{icon:"fa-sack-dollar",title:"No records found",message:"Adjust filters to see fee records."} });
+    table.footer = document.getElementById("tableFooter"); table.render();
+  }
+  loadTable();
+  document.getElementById("searchInput").addEventListener("input", e=>table.setSearch(e.target.value));
+  document.getElementById("statusFilter").addEventListener("change", e=>table.setFilter("fee", e.target.value));
+
+  function markPaid(id) {
+    const list = getData("students");
+    const idx = list.findIndex(s=>s.id===id);
+    if (list[idx].fee === "Paid") { showToast("Receipt sent","An email receipt has been sent to the student.","info"); return; }
+    list[idx].fee = "Paid"; setData("students", list);
+    showToast("Payment recorded", `${list[idx].name}'s fee marked as paid.`, "success");
+    loadTable();
+  }
+  
+</script>
+</body>
+</html>

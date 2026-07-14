@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Attendance — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING ATTENDANCE</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up"><div><h1>My Attendance</h1><p class="sub">Semester 4 · Subject-wise breakdown.</p></div></div>
+  <div class="grid grid-4 fade-up d1">
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-calendar-check"></i></div></div><div class="stat-value">87%</div><div class="stat-label">Overall Attendance</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-calendar-day"></i></div></div><div class="stat-value">104</div><div class="stat-label">Classes Attended</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon red"><i class="fa-solid fa-calendar-xmark"></i></div></div><div class="stat-value">16</div><div class="stat-label">Classes Missed</div></div>
+    <div class="card stat-card"><div class="stat-top"><div class="stat-icon amber"><i class="fa-solid fa-shield-halved"></i></div></div><div class="stat-value">75%</div><div class="stat-label">Minimum Required</div></div>
+  </div>
+  <div class="card chart-card fade-up d2" style="margin-top:20px"><div class="card-head"><h3>Attendance by Subject</h3></div><canvas id="chart" height="130"></canvas></div>
+  <div class="card fade-up d3" style="margin-top:20px">
+    <div class="card-head"><h3>Subject Breakdown</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>Subject</th><th>Classes Held</th><th>Attended</th><th>Percentage</th></tr></thead><tbody id="ttBody"></tbody></table></div>
+  </div>
+  
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "student", activePage: "student-attendance.html", pageTitle: "Attendance" });
+
+  const rows = [
+    { subject:"Data Structures & Algorithms", held:32, attended:29 },
+    { subject:"Database Management Systems", held:30, attended:25 },
+    { subject:"Operating Systems", held:28, attended:21 },
+    { subject:"Engineering Mathematics IV", held:26, attended:23 },
+    { subject:"Open Elective", held:20, attended:19 },
+  ];
+  document.getElementById("ttBody").innerHTML = rows.map(r => { const pct = Math.round(r.attended/r.held*100); return `
+    <tr><td><strong>${r.subject}</strong></td><td>${r.held}</td><td>${r.attended}</td><td><span class="badge ${pct<75?'danger':'success'}">${pct}%</span></td></tr>`; }).join("");
+  new Chart(document.getElementById("chart"), { type:"bar", data:{ labels:rows.map(r=>r.subject.split(" ")[0]), datasets:[{ data:rows.map(r=>Math.round(r.attended/r.held*100)), backgroundColor: rows.map(r=>Math.round(r.attended/r.held*100)<75?"#C1443C":"#C89B3C"), borderRadius:6 }]}, options:{ plugins:{legend:{display:false}}, scales:{y:{min:0,max:100,grid:{color:"rgba(150,160,180,.15)"}},x:{grid:{display:false}}} } });
+  
+</script>
+</body>
+</html>

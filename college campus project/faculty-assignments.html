@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Assignments — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING ASSIGNMENTS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Assignments</h1><p class="sub">Create and track assignments for your subjects.</p></div>
+    <div class="page-actions"><button class="btn btn-gold" onclick="openModal('asgModal')"><i class="fa-solid fa-plus"></i> New Assignment</button></div>
+  </div>
+  <div id="asgList" class="fade-up d1" style="display:flex;flex-direction:column;gap:14px"></div>
+
+  <div class="modal-overlay" id="asgModal">
+    <div class="modal">
+      <div class="modal-head"><h3>New Assignment</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="modal-body">
+        <form class="form-grid" novalidate>
+          <div class="field full"><label>Title</label><input type="text" id="a-title" placeholder="Assignment title" /><span class="err">Required.</span></div>
+          <div class="field"><label>Subject</label><select id="a-subject"></select></div>
+          <div class="field"><label>Due Date</label><input type="text" id="a-due" placeholder="Select date" /></div>
+        </form>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" data-close-modal>Cancel</button><button class="btn btn-gold" id="saveAsg"><i class="fa-solid fa-check"></i> Create</button></div>
+    </div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "faculty", activePage: "faculty-assignments.html", pageTitle: "Assignments" });
+
+  document.getElementById("a-subject").innerHTML = getData("subjects").map(s=>`<option>${s.name}</option>`).join("");
+
+  let dueISO = "";
+  const dueInput = document.getElementById("a-due");
+  const minToday = new Date().toISOString().slice(0,10);
+  new DatePicker(dueInput, { minDate: minToday, onChange: (iso) => { dueISO = iso; } });
+
+  function renderAsg() {
+    document.getElementById("asgList").innerHTML = getData("assignments").map(a => `
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+        <div>
+          <span class="badge ${a.status==="Closing Soon"?"warning":"info"}">${a.status}</span>
+          <h4 style="font-size:15px;margin:8px 0 4px">${a.title}</h4>
+          <p style="font-size:12.5px;color:var(--text-muted)">${a.subject} · Due ${a.due}</p>
+        </div>
+        <div style="min-width:180px">
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:6px">${a.submissions}/${a.total} submitted</p>
+          <div class="progress"><div style="width:${Math.round(a.submissions/a.total*100)}%"></div></div>
+        </div>
+      </div>`).join("");
+  }
+  renderAsg();
+  document.getElementById("saveAsg").addEventListener("click", () => {
+    const titleEl = document.getElementById("a-title");
+    if (!validateField(titleEl,{required:true})) return;
+    const list = getData("assignments");
+    list.unshift({ id:"A"+(list.length+1), title:titleEl.value.trim(), subject:document.getElementById("a-subject").value, due:dueISO || "TBD", submissions:0, total:48, status:"Open" });
+    setData("assignments", list); closeModal("asgModal"); showToast("Assignment created","Students can now view and submit it.","success");
+    titleEl.value=""; dueInput.value=""; dueISO=""; renderAsg();
+  });
+  
+</script>
+</body>
+</html>

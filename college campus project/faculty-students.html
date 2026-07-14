@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student List — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING STUDENTS</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up"><div><h1>Student List</h1><p class="sub">Students enrolled across your subjects.</p></div></div>
+  <div class="card fade-up d1">
+    <div class="table-toolbar"><div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search students…" /></div></div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "faculty", activePage: "faculty-students.html", pageTitle: "Student List" });
+
+  let table;
+  const students = getData("students").filter(s => s.dept === "CSE");
+  const columns = [
+    { key:"name", label:"Student", sortable:true, render:r=>`<div class="cell-user"><div class="avatar">${initials(r.name)}</div><div><strong>${r.name}</strong><span>${r.rollNo}</span></div></div>` },
+    { key:"semester", label:"Sem", sortable:true },
+    { key:"attendance", label:"Attendance", sortable:true, render:r=>`<span style="font-family:var(--font-mono)">${r.attendance}%</span>` },
+    { key:"gpa", label:"GPA", sortable:true, render:r=>`<span style="font-family:var(--font-mono)">${r.gpa}</span>` },
+    { key:"status", label:"Status", sortable:true, render:r=>`<span class="badge ${r.status==="Active"?"success":"danger"}">${r.status}</span>` },
+  ];
+  table = new DataTable({ data:students, columns, container:document.getElementById("tableWrap"), searchKeys:["name","rollNo"], pageSize:8,
+    emptyState:{icon:"fa-user-graduate",title:"No students found",message:"Try a different search term."} });
+  table.footer = document.getElementById("tableFooter"); table.render();
+  document.getElementById("searchInput").addEventListener("input", e=>table.setSearch(e.target.value));
+  
+</script>
+</body>
+</html>

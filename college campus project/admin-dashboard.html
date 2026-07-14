@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard — Campus ERP Admin</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING DASHBOARD</span></div>
+
+<div class="page-content" id="pageContent">
+  <div class="page-head fade-up">
+    <div>
+      <h1>Welcome back, <span data-user-name>Admin</span></h1>
+      <p class="sub">Here's what's happening across campus today, 11 July 2026.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost"><i class="fa-solid fa-download"></i> Export Report</button>
+      <button class="btn btn-gold" onclick="openModal('addStudentModal')"><i class="fa-solid fa-user-plus"></i> Add Student</button>
+    </div>
+  </div>
+
+  <div class="grid grid-4 fade-up d1" id="statCards"></div>
+
+  <div class="grid grid-2" style="margin-top:20px;grid-template-columns:1.5fr 1fr">
+    <div class="card chart-card fade-up d2">
+      <div class="card-head">
+        <h3>Attendance Trend — Last 6 Months</h3>
+        <span class="link">View report</span>
+      </div>
+      <canvas id="attendanceChart" height="130"></canvas>
+    </div>
+    <div class="card chart-card fade-up d2">
+      <div class="card-head"><h3>Students by Department</h3></div>
+      <canvas id="deptChart" height="130"></canvas>
+      <div class="legend-row" id="deptLegend"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px;grid-template-columns:1fr 1fr">
+    <div class="card fade-up d3">
+      <div class="card-head">
+        <h3>Recent Activity</h3>
+        <span class="link">View all</span>
+      </div>
+      <div id="activityFeed"></div>
+    </div>
+
+    <div class="card fade-up d3">
+      <div class="card-head">
+        <h3>Fee Collection Status</h3>
+        <span class="link">Fee Management</span>
+      </div>
+      <canvas id="feeChart" height="150"></canvas>
+      <div class="legend-row" id="feeLegend"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 fade-up d4" style="margin-top:20px;grid-template-columns:1fr 1.6fr">
+    <div class="card">
+      <div class="card-head"><h3>Calendar</h3></div>
+      <div id="adminCalendar"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h3>Upcoming Events</h3>
+        <span class="link">Notice Board</span>
+      </div>
+      <div id="upcomingEvents" class="grid grid-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Add New Student</h3><button class="modal-close" data-close-modal><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <form id="quickAddForm" class="form-grid" novalidate>
+        <div class="field full"><label>Full Name</label><input type="text" id="qa-name" placeholder="Student full name" /><span class="err">Name is required.</span></div>
+        <div class="field"><label>Department</label><select id="qa-dept"></select></div>
+        <div class="field"><label>Semester</label><select id="qa-sem"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        <div class="field full"><label>Email</label><input type="email" id="qa-email" placeholder="student@campus.edu" /><span class="err">Enter a valid email.</span></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn btn-gold" id="quickAddSubmit"><i class="fa-solid fa-check"></i> Add Student</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+renderShell({ role: "admin", activePage: "admin-dashboard.html", pageTitle: "Dashboard" });
+
+const students = getData("students");
+const departments = getData("departments");
+const faculty = getData("faculty");
+const notices = getData("notices");
+
+// ---- Stat cards ----
+const totalFeeCollected = students.filter(s => s.fee === "Paid").length;
+const feePct = Math.round((totalFeeCollected / students.length) * 100);
+const avgAttendance = Math.round(students.reduce((a,s)=>a+s.attendance,0) / students.length);
+
+const stats = [
+  { icon: "fa-user-graduate", cls: "blue", label: "Total Students", value: students.length, trend: "+4.2%", up: true, note: "48 active enrollments" },
+  { icon: "fa-chalkboard-user", cls: "green", label: "Total Faculty", value: faculty.length, trend: "+1", up: true, note: "Across 5 departments" },
+  { icon: "fa-calendar-check", cls: "amber", label: "Avg. Attendance", value: avgAttendance + "%", trend: avgAttendance >= 75 ? "+2.1%" : "-1.4%", up: avgAttendance >= 75, note: "Semester to date" },
+  { icon: "fa-sack-dollar", cls: "red", label: "Fee Collection", value: feePct + "%", trend: "+6.8%", up: true, note: totalFeeCollected + " of " + students.length + " paid" },
+];
+
+document.getElementById("statCards").innerHTML = stats.map(s => `
+  <div class="card stat-card">
+    <div class="stat-top">
+      <div class="stat-icon ${s.cls}"><i class="fa-solid ${s.icon}"></i></div>
+      <span class="trend ${s.up ? "up" : "down"}"><i class="fa-solid fa-arrow-${s.up ? "up" : "down"}"></i> ${s.trend}</span>
+    </div>
+    <div class="stat-value">${s.value}</div>
+    <div class="stat-label">${s.label}</div>
+    <div class="stat-rule">${s.note}</div>
+  </div>
+`).join("");
+
+// ---- Fill dept select in quick-add ----
+document.getElementById("qa-dept").innerHTML = departments.map(d => `<option value="${d.code}">${d.code} — ${d.name}</option>`).join("");
+
+// ---- Attendance trend chart ----
+const ctx1 = document.getElementById("attendanceChart");
+new Chart(ctx1, {
+  type: "line",
+  data: {
+    labels: ["Feb","Mar","Apr","May","Jun","Jul"],
+    datasets: [{
+      label: "Attendance %",
+      data: [78, 81, 76, 84, 80, avgAttendance],
+      borderColor: "#C89B3C",
+      backgroundColor: "rgba(200,155,60,.12)",
+      tension: .4, fill: true, pointRadius: 4, pointBackgroundColor: "#C89B3C",
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: { y: { min: 50, max: 100, grid: { color: "rgba(150,160,180,.15)" } }, x: { grid: { display: false } } }
+  }
+});
+
+// ---- Dept distribution chart ----
+const deptColors = ["#12213D","#2C4770","#C89B3C","#3F8F5F","#C1443C"];
+const ctx2 = document.getElementById("deptChart");
+new Chart(ctx2, {
+  type: "doughnut",
+  data: {
+    labels: departments.map(d => d.code),
+    datasets: [{ data: departments.map(d => d.students), backgroundColor: deptColors, borderWidth: 0 }]
+  },
+  options: { plugins: { legend: { display: false } }, cutout: "68%" }
+});
+document.getElementById("deptLegend").innerHTML = departments.map((d,i) => `
+  <div class="legend-item"><span class="dot" style="background:${deptColors[i]}"></span>${d.code} · ${d.students}</div>
+`).join("");
+
+// ---- Fee chart ----
+const paid = students.filter(s => s.fee === "Paid").length;
+const pending = students.length - paid;
+new Chart(document.getElementById("feeChart"), {
+  type: "bar",
+  data: {
+    labels: ["Paid", "Pending"],
+    datasets: [{ data: [paid, pending], backgroundColor: ["#3F8F5F","#C1443C"], borderRadius: 6, barThickness: 40 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { grid: { color: "rgba(150,160,180,.15)" } }, x: { grid: { display: false } } } }
+});
+document.getElementById("feeLegend").innerHTML = `
+  <div class="legend-item"><span class="dot" style="background:#3F8F5F"></span>Paid · ${paid}</div>
+  <div class="legend-item"><span class="dot" style="background:#C1443C"></span>Pending · ${pending}</div>`;
+
+// ---- Activity feed ----
+const activities = [
+  { icon: "fa-user-plus", text: `New student <strong>${students[students.length-1]?.name}</strong> enrolled in ${students[students.length-1]?.dept}`, time: "12 min ago" },
+  { icon: "fa-file-circle-check", text: "Marks uploaded for Database Management Systems — Sem 4", time: "1 hour ago" },
+  { icon: "fa-bullhorn", text: `Notice published: "${notices[0]?.title}"`, time: "3 hours ago" },
+  { icon: "fa-sack-dollar", text: "Fee payment received from 12 students", time: "5 hours ago" },
+  { icon: "fa-calendar-check", text: "Attendance marked for CSE — Semester 3", time: "Yesterday" },
+];
+document.getElementById("activityFeed").innerHTML = activities.map(a => `
+  <div class="activity-item">
+    <div class="activity-icon"><i class="fa-solid ${a.icon}"></i></div>
+    <div><p>${a.text}</p><span>${a.time}</span></div>
+  </div>
+`).join("");
+
+// ---- Calendar widget (notices + assignment due dates as events) ----
+const calEvents = [
+  ...notices.map(n => ({ date: n.date, title: n.title, type: n.category === "Exams" ? "exam" : n.category === "Fees" ? "fee" : "event" })),
+  ...getData("assignments").map(a => ({ date: a.due, title: `Due: ${a.title}`, type: "assignment" })),
+];
+new CalendarWidget(document.getElementById("adminCalendar"), { events: calEvents });
+
+// ---- Upcoming events (from notices) ----
+document.getElementById("upcomingEvents").innerHTML = notices.slice(0,3).map(n => `
+  <div class="card" style="box-shadow:none;border:1px solid var(--border-hairline)">
+    <span class="badge info">${n.category}</span>
+    <h4 style="font-size:14px;margin-top:10px;line-height:1.4">${n.title}</h4>
+    <p style="font-size:12.5px;color:var(--text-muted);margin-top:8px;font-family:var(--font-mono)">${n.date}</p>
+  </div>
+`).join("");
+
+// ---- Quick add student ----
+document.getElementById("quickAddSubmit").addEventListener("click", () => {
+  const nameInput = document.getElementById("qa-name");
+  const emailInput = document.getElementById("qa-email");
+  const validName = validateField(nameInput, { required: true });
+  const validEmail = validateField(emailInput, { required: true, email: true });
+  if (!(validName && validEmail)) return;
+
+  const dept = document.getElementById("qa-dept").value;
+  const sem = document.getElementById("qa-sem").value;
+  const list = getData("students");
+  const newId = "STU" + (1000 + list.length + 1);
+  list.push({
+    id: newId, rollNo: dept + "-" + (21000 + list.length + 1), name: nameInput.value.trim(),
+    email: emailInput.value.trim(), dept, semester: Number(sem), gpa: 0, attendance: 100,
+    status: "Active", fee: "Pending", phone: "+91 90000 00000", joined: new Date().toISOString().slice(0,10),
+  });
+  setData("students", list);
+  closeModal("addStudentModal");
+  showToast("Student added", `${nameInput.value.trim()} has been enrolled successfully.`, "success");
+  nameInput.value = ""; emailInput.value = "";
+  setTimeout(() => location.reload(), 700);
+});
+</script>
+</body>
+</html>

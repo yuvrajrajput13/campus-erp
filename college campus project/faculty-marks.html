@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Marks Entry — Campus ERP</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+<div class="loader-overlay" id="pageLoader"><div class="spinner"></div><span>LOADING MARKS ENTRY</span></div>
+
+<div class="page-content" id="pageContent">
+
+  <div class="page-head fade-up">
+    <div><h1>Marks Entry</h1><p class="sub">Enter and update internal assessment scores.</p></div>
+    <div class="page-actions"><select class="filter-select" id="subjSelect"></select><button class="btn btn-gold" id="saveMarks"><i class="fa-solid fa-floppy-disk"></i> Save All</button></div>
+  </div>
+  <div class="card fade-up d1">
+    <div class="table-toolbar"><div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search students…" /></div></div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-footer" id="tableFooter"></div>
+  </div>
+  
+</div>
+
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/components.js"></script>
+<script>
+const session = Session.get();
+renderShell({ role: "faculty", activePage: "faculty-marks.html", pageTitle: "Marks Entry" });
+
+  document.getElementById("subjSelect").innerHTML = getData("subjects").map(s=>`<option>${s.name}</option>`).join("");
+  let table;
+  const students = getData("students").filter(s=>s.dept==="CSE");
+  const columns = [
+    { key:"name", label:"Student", sortable:true, render:r=>`<div class="cell-user"><div class="avatar">${initials(r.name)}</div><div><strong>${r.name}</strong><span>${r.rollNo}</span></div></div>` },
+    { key:"m1", label:"Test 1 (10)", render:r=>`<input type="number" min="0" max="10" value="${Math.min(10,Math.round(r.gpa))}" style="width:60px;padding:6px;border-radius:6px;border:1px solid var(--border-hairline-strong);background:var(--bg-surface);color:var(--text-primary)" />` },
+    { key:"m2", label:"Test 2 (10)", render:r=>`<input type="number" min="0" max="10" value="${Math.min(10,Math.round(r.gpa-1))}" style="width:60px;padding:6px;border-radius:6px;border:1px solid var(--border-hairline-strong);background:var(--bg-surface);color:var(--text-primary)" />` },
+    { key:"m3", label:"Assignment (10)", render:r=>`<input type="number" min="0" max="10" value="9" style="width:60px;padding:6px;border-radius:6px;border:1px solid var(--border-hairline-strong);background:var(--bg-surface);color:var(--text-primary)" />` },
+  ];
+  table = new DataTable({ data:students, columns, container:document.getElementById("tableWrap"), searchKeys:["name","rollNo"], pageSize:8,
+    emptyState:{icon:"fa-pen-to-square",title:"No students found",message:"Try a different search term."} });
+  table.footer = document.getElementById("tableFooter"); table.render();
+  document.getElementById("searchInput").addEventListener("input", e=>table.setSearch(e.target.value));
+  document.getElementById("saveMarks").addEventListener("click", () => showToast("Marks saved","Internal assessment scores updated.","success"));
+  
+</script>
+</body>
+</html>
